@@ -246,7 +246,7 @@ async function manejarMensaje(m: TgMensaje, updateId: number, d: Deps): Promise<
     { texto: 'Rechazar', data: `r:${id}` },
   ];
   const aprobador = aprobadorDe(empresa, d.config.duenoId);
-  const esDueno = aprobador !== null && m.from?.id === aprobador.usuarioId && m.chat.type === 'private';
+  const esDueno = aprobador !== null && m.from?.id === aprobador.usuarioId && m.chat.type === 'private' && chatId === m.from.id;
 
   if (pendiente && esDueno) {
     await decir(texto);
@@ -254,7 +254,7 @@ async function manejarMensaje(m: TgMensaje, updateId: number, d: Deps): Promise<
     return;
   }
   await decir(pendiente ? `${texto}\n\nQueda pendiente de la aprobación del dueño de ${nombreEmpresa(empresa)}.` : texto);
-  if (pendiente && aprobador !== null) {
+  if (pendiente && aprobador !== null && aprobador.chatId === aprobador.usuarioId) {
     const razones = resultado.razones.map((r) => fraseRazon(resultado, r));
     await seguro(d, 'avisar_dueno', () => d.telegram.enviar(aprobador.chatId, textoParaDueno(id, resumen, razones, empresa.nombre), botones));
   }

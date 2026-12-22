@@ -284,7 +284,8 @@ describe('aprobacion por chat', () => {
     expect(orden).toMatch(/Pulso no mueve dinero/);
     expect(orden).toMatch(/Riel sugerido: /);
     expect(orden).toMatch(new RegExp(`Referencia: PULSO-${f.id.slice(0, 8).toUpperCase()}`));
-    expect(orden).toMatch(/Ejecuta el pago en Blinka/);
+    expect(orden).toMatch(/No transfieras dinero/);
+    expect(d.telegram.enviados.find((e) => e.texto.startsWith('Orden preparada'))?.chat).toBe(DUENO);
     expect(d.telegram.enviados.filter((e) => e.texto.startsWith('Orden preparada')).every((e) => !e.botones)).toBe(true);
   });
 

@@ -179,7 +179,11 @@ describe('resumen para el dueno', () => {
     const { resumenTexto, finalDeCuenta } = await import('../src/telegram/mensajes');
     expect(finalDeCuenta('ACC-PE-0001')).toBe('0001');
     expect(finalDeCuenta('12')).toBeNull();
-    const t = resumenTexto({ beneficiario: 'Luz Andina', numero_factura: 'LA-1', monto_centavos: 100, moneda: 'USD', id_fiscal: 'FIC-PE-001', cuenta_final: '0001' });
+    expect(finalDeCuenta('1234')).toBeNull();
+    expect(finalDeCuenta('X'.repeat(100) + '9876')).toBe('9876');
+    const datos = { beneficiario: 'Luz Andina', numero_factura: 'LA-1', monto_centavos: 100, moneda: 'USD', id_fiscal: 'FIC-PE-001', cuenta_final: '0001' };
+    const t = resumenTexto(datos, true);
+    expect(resumenTexto(datos)).not.toMatch(/ID fiscal|Cuenta terminada/);
     expect(t).toMatch(/ID fiscal: FIC-PE-001/);
     expect(t).toMatch(/Cuenta terminada en: 0001/);
     expect(t).not.toMatch(/ACC-PE/);
