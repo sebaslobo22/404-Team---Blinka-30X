@@ -1,6 +1,7 @@
 import { camposLeidos, dinero, motivo } from '../../app/ui/lenguaje';
 import type { FilaDemo } from '../demo/estado';
 import type { Decision, Razon, ResultadoDecision } from '../engine/types';
+import { paisDeIdFiscal, rielSugerido } from '../demo/orden';
 import type { ResumenFactura } from './almacen';
 import { MAX_BYTES } from './archivo';
 import { REGLA_EN_VIVO, TEXTO_EN_VIVO } from './techo';
@@ -69,11 +70,46 @@ function lineaDiferencias(alertas: string[]): string | null {
   return lista.length ? `Los dos modelos no coincidieron en: ${lista.join(', ')}.` : null;
 }
 
-export function resumenTexto(res: ResumenFactura): string {
+export function resumenTexto(res: ResumenFactura, privadoDueno = false): string {
   return [
     `Proveedor: ${limpio(res.beneficiario) || 'sin leer'}`,
     `Factura: ${limpio(res.numero_factura, 40) || 'sin número'}`,
     `Monto: ${dinero(res.monto_centavos, res.moneda)}`,
+    ...(privadoDueno && res.id_fiscal ? [`ID fiscal: ${limpio(res.id_fiscal, 40)}`] : []),
+    ...(privadoDueno && res.cuenta_final ? [`Cuenta terminada en: ${limpio(res.cuenta_final, 4)}`] : []),
+  ].join('\n');
+}
+
+/** Ultimos 4 caracteres de la cuenta, o null. */
+export function finalDeCuenta(cuenta: unknown): string | null {
+  if (typeof cuenta !== 'string') return null;
+  const c = cuenta.replace(/[\u0000-\u001f\u007f\s]/g, '');
+  return c.length > 4 ? c.slice(-4) : null;
+}
+
+/**
+ * Lo que ve el dueno despues de aprobar: la orden preparada para Blinka y los pasos que siguen.
+ * Pulso no ejecuta nada: el pago lo hace una persona en Blinka.
+ */
+export function textoOrdenPreparada(id: string, res: ResumenFactura, cuando: Date): string {
+  const riel = rielSugerido(res.moneda, paisDeIdFiscal(res.id_fiscal));
+  const hora = cuando.toISOString().slice(0, 16).replace('T', ' ');
+  return [
+    'Orden preparada para Blinka (simulada: Pulso no mueve dinero).',
+    '',
+    resumenTexto(res, true),
+    `Riel sugerido: ${riel.nombre}. ${riel.motivo}`,
+    `Referencia: PULSO-${id.slice(0, 8).toUpperCase()}`,
+    '',
+    'Control previo de Pulso (la aprobación no acredita los datos):',
+    '- La lectura automática y las reglas se evaluaron; puede haber datos incompletos o discrepancias.',
+    '- Las reglas de tu empresa: proveedor y cuenta en tu lista, límite por pago, órdenes escondidas y duplicados.',
+    '- La decisión ESCALAR significa que una persona debe revisar la causa antes de confiar en los datos.',
+    '',
+    'Siguientes pasos:',
+    '1. Revisa que el ID fiscal y el final de la cuenta coincidan con lo que conoces del proveedor.',
+    '2. Esta es una simulación, no una orden ejecutable. No transfieras dinero usando este mensaje ni datos ficticios.',
+    `3. Quedó registrado que aprobaste tú (${hora} UTC).`,
   ].join('\n');
 }
 
@@ -88,5 +124,5 @@ export function textoDecision(r: ResultadoDecision, res: ResumenFactura, alertas
 }
 
 export function textoParaDueno(id: string, res: ResumenFactura, razones: string[], empresa?: string): string {
-  return [empresa ? `Hay una factura de «${limpio(empresa, 60)}» que necesita tu aprobación (simulada).` : `Hay una factura que necesita tu aprobación (simulada).`, '', resumenTexto(res), '', 'Por qué:', ...razones.map((x) => `- ${x}`), '', `Referencia: ${id.slice(0, 8)}`].join('\n');
+  return [empresa ? `Hay una factura de «${limpio(empresa, 60)}» que necesita tu aprobación (simulada).` : `Hay una factura que necesita tu aprobación (simulada).`, '', resumenTexto(res, true), '', 'Por qué:', ...razones.map((x) => `- ${x}`), '', `Referencia: ${id.slice(0, 8)}`].join('\n');
 }
