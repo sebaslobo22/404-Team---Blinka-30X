@@ -20,7 +20,7 @@ const FRASE_MOTIVO: Record<string, [string, string]> = {
   R1: ['supera tu límite', 'superan tu límite'], R3: ['pasa tu tope del mes', 'pasan tu tope del mes'], R4: ['no tiene presupuesto', 'no tienen presupuesto'],
   R5: ['es un cobro repetido', 'son cobros repetidos'], R6: ['no cuadra con lo acordado', 'no cuadran con lo acordado'],
   R8: ['viene de una cuenta cambiada hace poco', 'vienen de cuentas cambiadas hace poco'], INYECCION: ['trae órdenes ocultas', 'traen órdenes ocultas'],
-  CONFIANZA: ['se leyó con duda', 'se leyeron con duda'], R7: ['tiene datos incompletos', 'tienen datos incompletos'], R2: ['es de un proveedor fuera de tu lista', 'son de proveedores fuera de tu lista'],
+  EXTRACCION: ['trae una alerta del lector', 'traen una alerta del lector'], CONFIANZA: ['se leyó con duda', 'se leyeron con duda'], R7: ['tiene datos incompletos', 'tienen datos incompletos'], R2: ['es de un proveedor fuera de tu lista', 'son de proveedores fuera de tu lista'],
 };
 const fraseMotivo = (id: string, n: number) => `${n} ${(FRASE_MOTIVO[id] ?? [RIESGO[id]?.etiqueta ?? id, RIESGO[id]?.etiqueta ?? id])[n === 1 ? 0 : 1]}`;
 
@@ -52,12 +52,12 @@ export default function Portada({ d }: { d: DatosPortada }) {
   const segmentos = [
     { k: 'ESCALAR', n: d.escalar, palabra: 'Te necesitan', icono: 'campana' as NombreIcono, clase: 'escalar', ayuda: 'te-necesitan' },
     { k: 'FRENAR', n: d.frenar, palabra: 'Frenadas', icono: 'mano' as NombreIcono, clase: 'frenar', ayuda: 'frenadas' },
-    { k: 'PAGAR', n: d.pagar, palabra: 'Pagadas', icono: 'check-circulo' as NombreIcono, clase: 'pagar', ayuda: 'pagadas' },
+    { k: 'PAGAR', n: d.pagar, palabra: 'Listas para pagar', icono: 'check-circulo' as NombreIcono, clase: 'pagar', ayuda: 'pagadas' },
   ];
   let acumulado = 0;
   const dibujados = segmentos.map(s => { const p = d.total ? (s.n / d.total) * 100 : 0; const o = { ...s, p, inicio: acumulado }; acumulado += p; return o; });
   const dinero = [
-    { k: 'pagar', palabra: 'Pagado solo', valor: d.usd.pagar, clase: 'pagar', icono: 'check-circulo' as NombreIcono, ayuda: 'pagado-solo' },
+    { k: 'pagar', palabra: 'Listo para pagar', valor: d.usd.pagar, clase: 'pagar', icono: 'check-circulo' as NombreIcono, ayuda: 'pagado-solo' },
     { k: 'frenar', palabra: 'Frenado: protegido', valor: d.usd.frenar, clase: 'frenar', icono: 'mano' as NombreIcono, ayuda: 'frenado-protegido' },
     { k: 'espera', palabra: 'Espera tu decisión', valor: d.usd.espera, clase: 'escalar', icono: 'campana' as NombreIcono, ayuda: 'espera-decision' },
   ];
@@ -84,7 +84,7 @@ export default function Portada({ d }: { d: DatosPortada }) {
     <div className="rejilla-tarjetas rejilla-2c">
       <Tarjeta variante="base" encabezado icono="decisiones" titulo="Cómo se decidió" ayuda="anillo">
         <div className="anillo-fila">
-          <svg className="anillo" viewBox="0 0 42 42" role="img" aria-label={`${d.total} facturas: ${d.pagar} pagadas, ${d.frenar} frenadas, ${d.escalar} te necesitan`}>
+          <svg className="anillo" viewBox="0 0 42 42" role="img" aria-label={`${d.total} facturas: ${d.pagar} listas para pagar, ${d.frenar} frenadas, ${d.escalar} te necesitan`}>
             <circle cx="21" cy="21" r="15.9155" className="anillo-fondo" />
             {dibujados.filter(s => s.n > 0).map(s => <circle key={s.k} cx="21" cy="21" r="15.9155" pathLength={100} className={`anillo-seg seg-${s.clase}`} strokeDasharray={`${Math.max(0.5, s.p - 1)} ${100 - Math.max(0.5, s.p - 1)}`} strokeDashoffset={-s.inicio} transform="rotate(-90 21 21)" onClick={() => filtrar({ decision: s.k })} />)}
             <text x="21" y="22.5" textAnchor="middle" className="anillo-num">{d.total}</text>
@@ -100,7 +100,7 @@ export default function Portada({ d }: { d: DatosPortada }) {
     </div>
 
     <ul className="rejilla-tarjetas rejilla-indicadores" aria-label="Datos clave">
-      <li><Tarjeta variante="indicador" icono="check-circulo" tono="pagar" titulo="Pagadas solas" ayuda="pagadas-solas" cifra={`${d.pagar} · ${usd(d.usd.pagar)}`} apoyo="Cumplieron todas tus reglas." /></li>
+      <li><Tarjeta variante="indicador" icono="check-circulo" tono="pagar" titulo="Listas para pagar, sin ti" ayuda="pagadas-solas" cifra={`${d.pagar} · ${usd(d.usd.pagar)}`} apoyo="Cumplieron todas tus reglas." /></li>
       <li><Tarjeta variante="indicador" icono="mano" tono="frenar" titulo="Frenadas" ayuda="frenadas" cifra={`${d.frenar} · ${usd(d.usd.frenar)}`} apoyo="Rompen una regla de tu empresa." /></li>
       <li><Tarjeta variante="indicador" icono="decisiones" titulo="Coinciden con lo esperado" ayuda="coinciden" cifra={`${d.bien} de ${d.total}`} apoyo="Aún falta probar con facturas nuevas." datos={{ 'data-tour': 'coincide' }} /></li>
       <li><Tarjeta variante="indicador" icono="monedas" titulo={`Costo de leer las ${d.total}`} ayuda="costo-lectura" cifra={d.costoLectura} apoyo="Dos modelos por factura. Suma de las lecturas grabadas." datos={{ 'data-costo-lectura': true }} /></li>
@@ -112,7 +112,7 @@ export default function Portada({ d }: { d: DatosPortada }) {
         <li><Tarjeta variante="etapa" icono="documento" titulo="Llegaron" ayuda="llegaron" cifra={d.total} apoyo={d.formatos.length ? d.formatos.map(x => `${x.etiqueta} ${x.n}`).join(' · ') : undefined} /></li>
         <li><Tarjeta variante="etapa" icono="ojos" titulo="Leímos" ayuda="leimos" cifra={d.leidas} apoyo="Con dos modelos, datos completos." /></li>
         <li><Tarjeta variante="etapa" icono="reglas" titulo="Revisamos reglas" ayuda="reglas" cifra={d.total} apoyo="Una por una, siempre igual." /></li>
-        <li><Tarjeta variante="etapa" icono="check-circulo" tono="pagar" titulo="Pagamos" ayuda="pagamos" cifra={d.pagar} apoyo="Con pago autorizado." /></li>
+        <li><Tarjeta variante="etapa" icono="check-circulo" tono="pagar" titulo="Listas para pagar" ayuda="pagamos" cifra={d.pagar} apoyo="Decisión autorizada; no se ejecutó el pago." /></li>
         <li><Tarjeta variante="etapa" icono="mano" tono="frenar" titulo="Frenamos" ayuda="frenamos" cifra={d.frenar} apoyo="No se pueden aprobar." /></li>
         <li><Tarjeta variante="etapa" icono="campana" tono="escalar" titulo="Te preguntamos" ayuda="preguntamos" cifra={d.escalar} apoyo="Esperan tu respuesta." /></li>
       </ol>
